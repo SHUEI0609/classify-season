@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seasonal Word Classifier</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="background-container" id="background"></div>
+    
+    <div class="glass-container">
+        <header>
+            <h1>言の葉の季節</h1>
+            <p class="subtitle">AIが言葉の季節を感じ取ります</p>
+        </header>
+
+        <main>
+            <div class="input-group">
+                <input type="text" id="wordInput" placeholder="言葉を入力してください (例: 桜, スイカ)" autocomplete="off">
+                <button id="predictBtn">
+                    <span>鑑定する</span>
+                    <div class="btn-shine"></div>
+                </button>
+            </div>
+
+            <div id="resultContainer" class="result-container hidden">
+                <p class="label">判定結果</p>
+                <h2 id="seasonResult" class="season-text">--</h2>
+                <div class="confidence-bar-wrapper">
+                    <div class="confidence-bar" id="confidenceBar"></div>
+                </div>
+                <p id="confidenceText" class="confidence-text">確信度: --%</p>
+            </div>
+        </main>
+        
+        <footer>
+            <p>&copy; 2025 Seasonal Classifier AI</p>
+        </footer>
+    </div>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>
