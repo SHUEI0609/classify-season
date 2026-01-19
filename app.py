@@ -1,12 +1,7 @@
-from fastapi import FastAPI, Request
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from flask import Flask, request, jsonify
 from transformers import BertForSequenceClassification, BertTokenizer
 import torch
-import uvicorn
 import os
-from contextlib import asynccontextmanager
 
 # Global variables for model and mapping
 model = None
@@ -24,7 +19,6 @@ def load_model_and_infer_labels():
         model.eval()
     except Exception as e:
         print(f"Failed to load model: {e}")
-        # dummy fallback for testing if model missing
         return
 
     # Infer labels
@@ -63,37 +57,34 @@ def load_model_and_infer_labels():
         used_seasons.add(winner)
     
     # Fill gaps (heuristic fallback)
-    # If we couldn't map, we just assign remaining seasons in order 0->3 or leave generic
     print(f"Inferred mapping: {final_mapping}")
     
-    # Fallback if inference failed totally (e.g. untrainted model)
+    # Fallback if inference failed totally
     if not final_mapping:
         final_mapping = {0: "Spring", 1: "Summer", 2: "Autumn", 3: "Winter"}
     
     id2season = final_mapping
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    # Startup
-    load_model_and_infer_labels()
-    yield
-    # Shutdown
+# Initialize Flask app
+app = Flask(__name__, static_url_path='/static', static_folder='static')
 
-app = FastAPI(lifespan=lifespan)
+# Load model on startup
+load_model_and_infer_labels()
 
-app.mount("/static", StaticFiles(directory="static"), name="static")
-
-class PredictRequest(BaseModel):
-    text: str
-
-@app.post("/predict")
-async def predict(req: PredictRequest):
+@app.route("/predict", methods=["POST"])
+def predict():
     global model, tokenizer, id2season
     
     if not model or not tokenizer:
-        return JSONResponse(status_code=500, content={"error": "Model not loaded"})
+        return jsonify({"error": "Model not loaded"}), 500
 
-    inputs = tokenizer(req.text, return_tensors="pt", padding=True, truncation=True, max_length=128)
+    data = request.get_json()
+    if not data or 'text' not in data:
+        return jsonify({"error": "Missing 'text' field"}), 400
+        
+    text = data['text']
+
+    inputs = tokenizer(text, return_tensors="pt", padding=True, truncation=True, max_length=128)
     
     with torch.no_grad():
         outputs = model(**inputs)
@@ -103,15 +94,15 @@ async def predict(req: PredictRequest):
 
     season = id2season.get(pred_id, "Unknown")
     
-    return {
+    return jsonify({
         "season": season,
         "confidence": confidence,
         "label_id": pred_id
-    }
+    })
 
-@app.get("/")
-async def root():
-    return JSONResponse(content={"message": "Visit /static/index.html to use the app"})
+@app.route("/")
+def root():
+    return app.send_static_file('index.html')
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="127.0.0.1", port=8000)
+    app.run(host="0.0.0.0", port=7860, debug=False)
